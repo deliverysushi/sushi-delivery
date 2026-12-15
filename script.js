@@ -80,7 +80,7 @@ const MENU_SECTIONS = [
         image: 'images/dishes/haru-hot-salmao.webp'
       },
       {
-        name: 'EBI JOY',
+        name: 'EBI FURAI',
         portion: '(4 peças)',
         desc: 'Camarão empanado, salmão e cream cheese',
         price: '$16',
