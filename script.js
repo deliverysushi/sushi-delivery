@@ -7,6 +7,11 @@ const WHATSAPP_DELIVERY = '13863380176';
 
 // Taxa de entrega fixa (ex.: 5.00) ou null para exibir "Taxa de entrega a confirmar"
 const TAXA_ENTREGA = null;
+
+// Link CSV publicado do Google Sheets para gerenciar o cardápio sem mexer no código.
+// (Arquivo > Compartilhar > Publicar na Web > Formato CSV)
+// Deixe '' para usar o cardápio padrão embutido abaixo.
+const GOOGLE_SHEET_CSV_URL = '';
 // ============================================================================
 
 const CART_STORAGE_KEY = 'sushi_delivery_cart_v1';
@@ -26,7 +31,7 @@ const EXTRAS_BY_CATEGORY = {
   none: []
 };
 
-const MENU_SECTIONS = [
+const DEFAULT_MENU_SECTIONS = [
   {
     id: 'especiais-quentes',
     navLabel: 'Especiais',
@@ -740,6 +745,145 @@ const MENU_SECTIONS = [
   }
 ];
 
+let MENU_SECTIONS = DEFAULT_MENU_SECTIONS;
+
+function parseCsvRows(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else if (ch === '"') {
+      inQuotes = true;
+    } else if (ch === ',') {
+      row.push(field.trim());
+      field = '';
+    } else if (ch === '\r' && next === '\n') {
+      row.push(field.trim());
+      rows.push(row);
+      row = [];
+      field = '';
+      i++;
+    } else if (ch === '\n' || ch === '\r') {
+      row.push(field.trim());
+      rows.push(row);
+      row = [];
+      field = '';
+    } else {
+      field += ch;
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field.trim());
+    rows.push(row);
+  }
+  return rows;
+}
+
+function normalizePriceLabel(raw) {
+  const clean = String(raw || '').trim();
+  if (!clean) return '$0';
+  if (clean.startsWith('$')) return clean;
+  const num = parseFloat(clean.replace(/[^\d.,]/g, '').replace(',', '.'));
+  if (Number.isNaN(num)) return clean;
+  return Number.isInteger(num) ? `$${num}` : `$${num.toFixed(2).replace('.', ',')}`;
+}
+
+async function loadMenuFromGoogleSheet() {
+  if (!GOOGLE_SHEET_CSV_URL) return;
+  try {
+    const res = await fetch(GOOGLE_SHEET_CSV_URL, { cache: 'no-store' });
+    if (!res.ok) return;
+    const csvText = await res.text();
+    const rows = parseCsvRows(csvText);
+    if (rows.length < 2) return;
+
+    const headers = rows[0].map((h) => h.toLowerCase().trim());
+    const idx = (name) => headers.indexOf(name);
+
+    const sectionsMap = new Map();
+    for (let r = 1; r < rows.length; r++) {
+      const cols = rows[r];
+      if (!cols || cols.every((c) => !c)) continue;
+      const get = (colName) => {
+        const i = idx(colName);
+        return i >= 0 && cols[i] !== undefined ? cols[i].trim() : '';
+      };
+
+      const disponivel = get('disponivel').toUpperCase();
+      if (disponivel === 'NAO' || disponivel === 'NÃO' || disponivel === '0' || disponivel === 'FALSE') {
+        continue;
+      }
+
+      const dishName = get('prato');
+      if (!dishName) continue;
+
+      const secId = get('categoria_id') || 'outros';
+      const secTitle = get('categoria_nome') || secId.toUpperCase();
+      const secNav = get('categoria_nav') || secTitle;
+      const secSub = get('categoria_subtitulo') || null;
+
+      if (!sectionsMap.has(secId)) {
+        sectionsMap.set(secId, {
+          id: secId,
+          navLabel: secNav,
+          title: secTitle,
+          subtitle: secSub,
+          items: []
+        });
+      }
+
+      const rawDesc = get('descricao');
+      const isList = rawDesc.includes('|');
+      const rawOpts = get('opcoes');
+      const options = rawOpts
+        ? rawOpts.split('|').map((o) => ({ label: o.trim(), priceDelta: 0 })).filter((o) => o.label)
+        : undefined;
+
+      const extrasCol = get('adicionais').toLowerCase();
+      const imgCol = get('imagem');
+      const initials = dishName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((w) => w[0] || '')
+        .join('')
+        .toUpperCase();
+
+      sectionsMap.get(secId).items.push({
+        name: dishName,
+        portion: get('porcao') || null,
+        desc: isList ? null : rawDesc || null,
+        descList: isList ? rawDesc.split('|').map((s) => s.trim()).filter(Boolean) : undefined,
+        note: get('observacao') || null,
+        price: normalizePriceLabel(get('preco')),
+        image: imgCol || null,
+        monogram: imgCol ? undefined : initials || 'SD',
+        extrasGroup: extrasCol === 'nenhum' ? 'none' : extrasCol === 'porcoes' ? 'porcoes' : undefined,
+        options
+      });
+    }
+
+    const parsed = Array.from(sectionsMap.values()).filter((s) => s.items.length > 0);
+    if (parsed.length > 0) {
+      MENU_SECTIONS = parsed;
+    }
+  } catch (err) {
+    console.warn('Usando cardápio padrão (falha ao carregar Google Sheets):', err);
+  }
+}
+
 function resolveRelPath(path) {
   if (!path) return '';
   return path.startsWith('./') ? path : `./${path.replace(/^\/+/, '')}`;
@@ -1027,8 +1171,7 @@ function setupBackToTop() {
 // ============================================================================
 let cart = [];
 let currentModalState = null;
-let deliveryType = 'delivery';
-let paymentMethod = 'Pix';
+let paymentMethod = 'Zelle';
 let customerLocationUrl = '';
 let toastTimer = null;
 
@@ -1339,18 +1482,13 @@ function updateCartTotals() {
 
   document.getElementById('cartSubtotal').textContent = formatMoney(subtotal);
 
-  if (deliveryType === 'retirada') {
-    feeRow.hidden = true;
-    grandEl.textContent = formatMoney(subtotal);
+  feeRow.hidden = false;
+  if (typeof TAXA_ENTREGA === 'number') {
+    feeEl.textContent = formatMoney(TAXA_ENTREGA);
+    grandEl.textContent = formatMoney(subtotal + TAXA_ENTREGA);
   } else {
-    feeRow.hidden = false;
-    if (typeof TAXA_ENTREGA === 'number') {
-      feeEl.textContent = formatMoney(TAXA_ENTREGA);
-      grandEl.textContent = formatMoney(subtotal + TAXA_ENTREGA);
-    } else {
-      feeEl.textContent = 'Taxa de entrega a confirmar';
-      grandEl.textContent = formatMoney(subtotal);
-    }
+    feeEl.textContent = 'Taxa de entrega a confirmar';
+    grandEl.textContent = formatMoney(subtotal);
   }
 }
 
@@ -1374,19 +1512,16 @@ function buildWhatsappMessage() {
   const changeFor = document.getElementById('changeFor').value.trim();
 
   const subtotal = cart.reduce((s, it) => s + it.unitTotal * it.qty, 0);
-  const hasFixedFee = deliveryType === 'delivery' && typeof TAXA_ENTREGA === 'number';
+  const hasFixedFee = typeof TAXA_ENTREGA === 'number';
   const grandTotal = hasFixedFee ? subtotal + TAXA_ENTREGA : subtotal;
 
-  const deliveryDetails =
-    deliveryType === 'delivery'
-      ? [
-          '*Tipo:* Entrega (Delivery)',
-          address ? `*Endereço:* ${address}` : null,
-          customerLocationUrl ? `*Localização (GPS):* ${customerLocationUrl}` : null
-        ]
-          .filter(Boolean)
-          .join('\n')
-      : '*Tipo:* Retirada no Balcão';
+  const deliveryDetails = [
+    '*Tipo:* Entrega (Delivery)',
+    address ? `*Endereço:* ${address}` : null,
+    customerLocationUrl ? `*Localização (GPS):* ${customerLocationUrl}` : null
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const lines = [
     '*NOVO PEDIDO — SUSHI DELIVERY*',
@@ -1407,11 +1542,9 @@ function buildWhatsappMessage() {
 
   lines.push('');
   lines.push(`*Subtotal:* ${formatMoney(subtotal)}`);
-  if (deliveryType === 'delivery') {
-    lines.push(
-      `*Taxa de entrega:* ${hasFixedFee ? formatMoney(TAXA_ENTREGA) : 'Taxa de entrega a confirmar'}`
-    );
-  }
+  lines.push(
+    `*Taxa de entrega:* ${hasFixedFee ? formatMoney(TAXA_ENTREGA) : 'Taxa de entrega a confirmar'}`
+  );
   lines.push(`*Total Geral:* ${formatMoney(grandTotal)}`);
   lines.push('');
   lines.push(`*Forma de pagamento:* ${paymentMethod}`);
@@ -1453,17 +1586,6 @@ function setupModalsAndCart() {
   });
   document.getElementById('cartModal').addEventListener('click', (e) => {
     if (e.target.id === 'cartModal') closeCartModal();
-  });
-
-  // Delivery vs Retirada
-  document.querySelectorAll('.seg-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      deliveryType = btn.dataset.delivery;
-      document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
-      document.getElementById('addressGroup').hidden = deliveryType === 'retirada';
-      updateCartTotals();
-    });
   });
 
   // Payment pills
@@ -1527,7 +1649,7 @@ function setupModalsAndCart() {
       document.getElementById('customerName').focus();
       return;
     }
-    if (deliveryType === 'delivery' && !address && !customerLocationUrl) {
+    if ( !address && !customerLocationUrl) {
       errorEl.textContent = 'Informe o endereço completo ou anexe sua localização (GPS).';
       errorEl.hidden = false;
       document.getElementById('customerAddress').focus();
@@ -1542,7 +1664,8 @@ function setupModalsAndCart() {
   });
 }
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  await loadMenuFromGoogleSheet();
   renderMenu();
   setupScrollReveal();
   setupActiveNavTracking();

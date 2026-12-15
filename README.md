@@ -1,31 +1,32 @@
 # Cardápio Digital — Sushi Delivery
 
-Cardápio digital mobile-first com carrinho de pedidos persistente (`localStorage`) e envio formatado para o WhatsApp, pronto para hospedagem gratuita no **GitHub Pages**.
+Cardápio digital mobile-first com carrinho de pedidos persistente (`localStorage`), envio formatado para o WhatsApp e integração opcional com **Google Sheets** para o dono gerenciar preços, disponibilidade e novos pratos sem mexer no código.
 
-## ⚙️ Configuração rápida (WhatsApp e Taxa de Entrega)
+## ⚙️ Configuração rápida (`script.js`)
 
-Abra o arquivo `script.js` e edite as duas primeiras constantes no topo do arquivo:
+No topo do arquivo `script.js`:
 
 ```js
 const WHATSAPP_DELIVERY = '13863380176'; // DDI + DDD + número (somente dígitos)
 const TAXA_ENTREGA = null;               // Ex.: 5.00 para taxa fixa, ou null para "Taxa de entrega a confirmar"
+const GOOGLE_SHEET_CSV_URL = '';         // Link CSV publicado do Google Sheets
 ```
 
-## 🚀 Como publicar gratuitamente no GitHub Pages
+## 📊 Como gerenciar o cardápio pelo Google Sheets (sem mexer no código)
 
-1. Crie uma conta (ou faça login) em [github.com](https://github.com).
-2. Clique em **New** (Novo repositório), dê um nome (ex.: `cardapio-sushi`), deixe como **Public** e clique em **Create repository**.
-3. Envie os arquivos do site para o repositório:
-   - Pelo site do GitHub: clique em **uploading an existing file**, arraste `index.html`, `style.css`, `script.js` e a pasta `images/` (não precisa enviar os `.pdf` nem as fotos soltas originais), e clique em **Commit changes**.
-   - Ou via Git no terminal:
-     ```bash
-     git init
-     git add index.html style.css script.js images README.md
-     git commit -m "Publica cardápio digital"
-     git branch -M main
-     git remote add origin https://github.com/SEU_USUARIO/cardapio-sushi.git
-     git push -u origin main
-     ```
-4. No repositório do GitHub, acesse **Settings** → **Pages** (no menu lateral).
-5. Em **Build and deployment**, selecione **Source: Deploy from a branch**, escolha a branch `main` e a pasta `/ (root)`, depois clique em **Save**.
-6. Aguarde ~1 minuto e atualize a página: o link público (`https://SEU_USUARIO.github.io/cardapio-sushi/`) aparecerá no topo para compartilhar no WhatsApp!
+1. Acesse [sheets.google.com](https://sheets.google.com) logado na conta **`deliverysushi692@gmail.com`**.
+2. Crie uma **Planilha em branco** e vá em **Arquivo → Importar → Fazer upload**, selecionando o arquivo `cardapio-planilha.csv` desta pasta (escolha *Substituir planilha* e separador *Vírgula*).
+3. Na planilha importada, o dono pode a qualquer momento:
+   - **Pausar / Reativar um prato:** mudar a coluna `disponivel` para `NAO` (oculta na hora) ou `SIM`.
+   - **Alterar preço:** editar a coluna `preco` (ex.: `$25` ou `25,00`).
+   - **Excluir prato:** apagar a linha.
+   - **Adicionar prato:** inserir uma nova linha seguindo as colunas (`categoria_id`, `categoria_nome`, `prato`, `preco`, `disponivel`, etc.).
+4. Para conectar ao site (feito apenas 1 vez):
+   - No Google Sheets, clique em **Arquivo → Compartilhar → Publicar na Web**.
+   - Escolha **Página inteira / Aba atual** e formato **Valores separados por vírgula (.csv)** e clique em **Publicar**.
+   - Copie o link gerado e cole em `GOOGLE_SHEET_CSV_URL` no topo do `script.js` (e envie no GitHub).
+   - A partir daí, **toda alteração na planilha atualiza o site automaticamente**, sem precisar mexer em código!
+
+## 🚀 GitHub Pages
+
+O site está configurado para publicação na conta `deliverysushi` (`https://deliverysushi.github.io/sushi-delivery/`).

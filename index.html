@@ -154,20 +154,12 @@
 
         <div id="checkoutSection" class="checkout-section">
           <div class="modal-group">
-            <p class="modal-label">Tipo de pedido:</p>
-            <div class="segmented-control">
-              <button type="button" class="seg-btn is-active" data-delivery="delivery">Entrega (Delivery)</button>
-              <button type="button" class="seg-btn" data-delivery="retirada">Retirada no Balcão</button>
-            </div>
-          </div>
-
-          <div class="modal-group">
             <label class="modal-label" for="customerName">Seu Nome *</label>
             <input id="customerName" class="modal-input" type="text" placeholder="Digite seu nome" autocomplete="name" />
           </div>
 
           <div id="addressGroup" class="modal-group">
-            <label class="modal-label" for="customerAddress">Endereço completo *</label>
+            <label class="modal-label" for="customerAddress">Endereço completo para entrega *</label>
             <input id="customerAddress" class="modal-input" type="text" placeholder="Rua, número, bairro e ponto de referência" autocomplete="street-address" />
             <div class="location-row">
               <button id="getLocationBtn" class="location-btn" type="button">
@@ -180,8 +172,7 @@
           <div class="modal-group">
             <p class="modal-label">Forma de pagamento:</p>
             <div class="option-pills" id="paymentPills">
-              <button type="button" class="option-pill is-selected" data-payment="Pix">Pix</button>
-              <button type="button" class="option-pill" data-payment="Cartão">Cartão</button>
+              <button type="button" class="option-pill is-selected" data-payment="Zelle">Zelle</button>
               <button type="button" class="option-pill" data-payment="Dinheiro">Dinheiro</button>
             </div>
           </div>
@@ -218,6 +209,6 @@
     </div>
   </div>
 
-  <script src="./script.js?v=10" defer></script>
+  <script src="./script.js?v=11" defer></script>
 </body>
 </html>
