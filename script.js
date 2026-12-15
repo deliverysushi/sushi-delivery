@@ -886,7 +886,18 @@ async function loadMenuFromGoogleSheet() {
 
 function resolveRelPath(path) {
   if (!path) return '';
-  return path.startsWith('./') ? path : `./${path.replace(/^\/+/, '')}`;
+  const trimmed = String(path).trim();
+  // Converte links de compartilhamento do Google Drive para imagem direta
+  const driveMatch =
+    trimmed.match(/drive\.google\.com\/file\/d\/([^/]+)/i) ||
+    trimmed.match(/drive\.google\.com\/open\?id=([^&]+)/i);
+  if (driveMatch && driveMatch[1]) {
+    return `https://lh3.googleusercontent.com/d/${driveMatch[1]}`;
+  }
+  if (/^(https?:|data:)/i.test(trimmed)) {
+    return trimmed;
+  }
+  return trimmed.startsWith('./') ? trimmed : `./${trimmed.replace(/^\/+/, '')}`;
 }
 
 function parsePriceValue(priceStr) {
