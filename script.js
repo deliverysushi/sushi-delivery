@@ -11,7 +11,7 @@ const TAXA_ENTREGA = null;
 // Link CSV publicado do Google Sheets para gerenciar o cardápio sem mexer no código.
 // (Arquivo > Compartilhar > Publicar na Web > Formato CSV)
 // Deixe '' para usar o cardápio padrão embutido abaixo.
-const GOOGLE_SHEET_CSV_URL = '';
+const GOOGLE_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vT9g_2PzgkG6OLLUrR1bpQTbNxP5rr6MbxX281c9Uuu-j7go6XREQMnJtQcCo5R-rDR6vQMXIeam5Zp/pub?gid=722606441&single=true&output=csv';
 // ============================================================================
 
 const CART_STORAGE_KEY = 'sushi_delivery_cart_v1';
