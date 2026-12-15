@@ -938,8 +938,8 @@ function setupScrollReveal() {
       });
     },
     {
-      threshold: 0.12,
-      rootMargin: '0px 0px -24px 0px'
+      threshold: 0.01,
+      rootMargin: '80px 0px 80px 0px'
     }
   );
 
@@ -947,9 +947,10 @@ function setupScrollReveal() {
 }
 
 function setupActiveNavTracking() {
+  const navContainer = document.getElementById('categoryNav');
   const sections = document.querySelectorAll('.menu-section');
   const navPills = document.querySelectorAll('.nav-pill');
-  if (!('IntersectionObserver' in window)) return;
+  if (!('IntersectionObserver' in window) || !navContainer) return;
 
   const navObserver = new IntersectionObserver(
     (entries) => {
@@ -960,7 +961,9 @@ function setupActiveNavTracking() {
             const active = p.dataset.sectionId === id;
             p.classList.toggle('is-active', active);
             if (active) {
-              p.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+              const targetLeft =
+                p.offsetLeft - navContainer.clientWidth / 2 + p.offsetWidth / 2;
+              navContainer.scrollLeft = Math.max(0, targetLeft);
             }
           });
         }
@@ -1027,6 +1030,7 @@ let cart = [];
 let currentModalState = null;
 let deliveryType = 'delivery';
 let paymentMethod = 'Pix';
+let customerLocationUrl = '';
 let toastTimer = null;
 
 function loadCart() {
@@ -1374,13 +1378,22 @@ function buildWhatsappMessage() {
   const hasFixedFee = deliveryType === 'delivery' && typeof TAXA_ENTREGA === 'number';
   const grandTotal = hasFixedFee ? subtotal + TAXA_ENTREGA : subtotal;
 
+  const deliveryDetails =
+    deliveryType === 'delivery'
+      ? [
+          '*Tipo:* Entrega (Delivery)',
+          address ? `*Endereço:* ${address}` : null,
+          customerLocationUrl ? `*Localização (GPS):* ${customerLocationUrl}` : null
+        ]
+          .filter(Boolean)
+          .join('\n')
+      : '*Tipo:* Retirada no Balcão';
+
   const lines = [
     '*NOVO PEDIDO — SUSHI DELIVERY*',
     '',
     `*Cliente:* ${name}`,
-    deliveryType === 'delivery'
-      ? `*Tipo:* Entrega (Delivery)\n*Endereço:* ${address}`
-      : '*Tipo:* Retirada no Balcão',
+    deliveryDetails,
     '',
     '*Itens do Pedido:*'
   ];
@@ -1465,6 +1478,44 @@ function setupModalsAndCart() {
     });
   });
 
+  // GPS Location button
+  const locBtn = document.getElementById('getLocationBtn');
+  const locStatus = document.getElementById('locationStatus');
+  locBtn.addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      locStatus.textContent = 'Geolocalização não suportada neste navegador.';
+      locStatus.classList.add('is-error');
+      locStatus.hidden = false;
+      return;
+    }
+
+    locStatus.textContent = 'Obtendo sua localização...';
+    locStatus.classList.remove('is-error');
+    locStatus.hidden = false;
+    locBtn.disabled = true;
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        customerLocationUrl = `https://maps.google.com/?q=${lat},${lng}`;
+        locBtn.disabled = false;
+        locBtn.classList.add('is-attached');
+        locBtn.textContent = '📍 Localização anexada!';
+        locStatus.textContent = 'Link do Google Maps será enviado junto na mensagem.';
+        locStatus.classList.remove('is-error');
+        locStatus.hidden = false;
+      },
+      () => {
+        locBtn.disabled = false;
+        locStatus.textContent = 'Não foi possível obter o GPS. Digite seu endereço acima.';
+        locStatus.classList.add('is-error');
+        locStatus.hidden = false;
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  });
+
   // Send WhatsApp
   document.getElementById('sendWhatsappBtn').addEventListener('click', () => {
     const errorEl = document.getElementById('checkoutError');
@@ -1477,8 +1528,8 @@ function setupModalsAndCart() {
       document.getElementById('customerName').focus();
       return;
     }
-    if (deliveryType === 'delivery' && !address) {
-      errorEl.textContent = 'Por favor, informe o endereço completo para entrega.';
+    if (deliveryType === 'delivery' && !address && !customerLocationUrl) {
+      errorEl.textContent = 'Informe o endereço completo ou anexe sua localização (GPS).';
       errorEl.hidden = false;
       document.getElementById('customerAddress').focus();
       return;

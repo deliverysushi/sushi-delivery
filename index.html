@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=League+Spartan:wght@700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=6" />
+  <link rel="stylesheet" href="./style.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
@@ -169,6 +169,12 @@
           <div id="addressGroup" class="modal-group">
             <label class="modal-label" for="customerAddress">Endereço completo *</label>
             <input id="customerAddress" class="modal-input" type="text" placeholder="Rua, número, bairro e ponto de referência" autocomplete="street-address" />
+            <div class="location-row">
+              <button id="getLocationBtn" class="location-btn" type="button">
+                📍 Enviar minha localização atual (GPS)
+              </button>
+              <span id="locationStatus" class="location-status" hidden></span>
+            </div>
           </div>
 
           <div class="modal-group">
@@ -212,6 +218,6 @@
     </div>
   </div>
 
-  <script src="./script.js?v=7" defer></script>
+  <script src="./script.js?v=8" defer></script>
 </body>
 </html>
