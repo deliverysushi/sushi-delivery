@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sushi Delivery — Cardápio Digital</title>
+  <meta name="description" content="Cardápio digital atualizado do Sushi Delivery. Peça pelo telefone (386) 338-0176." />
+  <meta property="og:title" content="Sushi Delivery — Cardápio Digital" />
+  <meta property="og:description" content="Confira nossos pratos quentes, pokes, yakisobas, uramakis, temakis, sashimis, porções e combos." />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#5c1e08" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=League+Spartan:wght@700;800&family=Poppins:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css?v=6" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- CAPA / HERO -->
+    <header class="hero">
+      <div class="gold-banner gold-banner--hero">
+        <h1>CARDÁPIO</h1>
+      </div>
+
+      <div class="hero-logo-wrap" aria-label="Sushi Delivery">
+        <svg class="hero-logo-svg" viewBox="0 0 240 240" role="img" aria-label="Logo Sushi Delivery">
+          <defs>
+            <radialGradient id="logoRedGrad" cx="38%" cy="32%" r="68%">
+              <stop offset="0%" stop-color="#e3100c" />
+              <stop offset="65%" stop-color="#ca0400" />
+              <stop offset="100%" stop-color="#8b0200" />
+            </radialGradient>
+          </defs>
+          <circle cx="120" cy="120" r="114" fill="url(#logoRedGrad)" stroke="#230503" stroke-width="2.5" />
+          <text x="120" y="132" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="82" font-weight="600" fill="#000000" letter-spacing="-1">Sushi</text>
+          <text x="160" y="160" text-anchor="middle" font-family="'Cormorant Garamond', Georgia, serif" font-size="25" font-weight="600" fill="#000000">Delivery</text>
+          <!-- Hashi cruzados -->
+          <g stroke="#000000" stroke-width="4.2" stroke-linecap="round">
+            <line x1="88" y1="142" x2="152" y2="210" />
+            <line x1="97" y1="138" x2="156" y2="206" />
+          </g>
+          <g stroke="#ffffff" stroke-width="2" stroke-linecap="round">
+            <line x1="88" y1="142" x2="152" y2="210" />
+            <line x1="97" y1="138" x2="156" y2="206" />
+          </g>
+        </svg>
+      </div>
+
+      <p class="hero-delivery">Delivery:</p>
+      <a class="hero-phone" href="tel:+13863380176">(386) 338-0176</a>
+    </header>
+
+    <!-- NAVEGAÇÃO RÁPIDA POR CATEGORIAS -->
+    <nav class="sticky-nav" aria-label="Categorias do cardápio">
+      <div class="nav-scroll" id="categoryNav"></div>
+    </nav>
+
+    <!-- BUSCA RÁPIDA -->
+    <div class="search-bar-wrap">
+      <input
+        id="menuSearch"
+        class="search-input"
+        type="search"
+        placeholder="Buscar prato ou ingrediente (ex: salmão, camarão, combo)..."
+        aria-label="Buscar no cardápio"
+      />
+    </div>
+
+    <!-- CONTEÚDO DO CARDÁPIO -->
+    <main id="menuContainer"></main>
+
+    <div id="emptySearch" class="empty-search" role="status">
+      Nenhum prato encontrado para essa busca.
+    </div>
+
+    <!-- RODAPÉ -->
+    <footer class="menu-footer">
+      <p><strong>Sushi Delivery</strong> — Peça já pelo telefone</p>
+      <a class="footer-cta" href="tel:+13863380176">Ligar: (386) 338-0176</a>
+    </footer>
+  </div>
+
+  <button id="backToTop" class="back-to-top" type="button" aria-label="Voltar ao topo">▲</button>
+
+  <!-- AVISO RÁPIDO (TOAST) -->
+  <div id="cartToast" class="cart-toast" role="status" aria-live="polite">
+    Adicionado ao pedido!
+  </div>
+
+  <!-- BARRA FIXA DO CARRINHO -->
+  <div id="cartBar" class="cart-bar" hidden>
+    <button id="openCartBtn" class="cart-bar-btn" type="button">
+      <span id="cartBarLabel">Ver Carrinho (0 itens)</span>
+      <span id="cartBarTotal" class="cart-bar-total">$0,00</span>
+    </button>
+  </div>
+
+  <!-- MODAL DE SELEÇÃO DO PRATO -->
+  <div id="itemModal" class="modal-backdrop" hidden aria-hidden="true">
+    <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+      <button id="closeItemModal" class="modal-close" type="button" aria-label="Fechar">✕</button>
+      <div class="item-modal-head">
+        <div id="itemModalThumb" class="item-modal-thumb"></div>
+        <div>
+          <h3 id="itemModalTitle" class="item-modal-title"></h3>
+          <p id="itemModalPortion" class="item-modal-portion"></p>
+          <p id="itemModalUnitPrice" class="item-modal-price"></p>
+        </div>
+      </div>
+      <p id="itemModalDesc" class="item-modal-desc"></p>
+
+      <div id="itemOptionsGroup" class="modal-group" hidden>
+        <p class="modal-label">Escolha uma opção:</p>
+        <div id="itemOptionsList" class="option-pills"></div>
+      </div>
+
+      <div id="itemExtrasGroup" class="modal-group" hidden>
+        <p class="modal-label">Adicionais (opcional):</p>
+        <div id="itemExtrasList" class="extras-list"></div>
+      </div>
+
+      <div class="modal-group">
+        <label class="modal-label" for="itemObs">Observações:</label>
+        <textarea id="itemObs" class="modal-textarea" rows="2" placeholder="Ex.: sem cebola, sem cream cheese, ponto da carne..."></textarea>
+      </div>
+
+      <div class="item-modal-footer">
+        <div class="qty-control" aria-label="Quantidade">
+          <button id="itemQtyMinus" class="qty-btn" type="button" aria-label="Diminuir quantidade">−</button>
+          <span id="itemQtyValue" class="qty-value">1</span>
+          <button id="itemQtyPlus" class="qty-btn" type="button" aria-label="Aumentar quantidade">+</button>
+        </div>
+        <button id="addToCartConfirm" class="primary-btn" type="button">
+          Adicionar ao Carrinho • <span id="itemModalTotal">$0,00</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL / GAVETA DO CARRINHO -->
+  <div id="cartModal" class="modal-backdrop" hidden aria-hidden="true">
+    <div class="modal-sheet modal-sheet--tall" role="dialog" aria-modal="true" aria-labelledby="cartModalTitle">
+      <div class="cart-header">
+        <h3 id="cartModalTitle" class="cart-title">Seu Pedido</h3>
+        <button id="closeCartModal" class="modal-close modal-close--inline" type="button" aria-label="Fechar carrinho">✕</button>
+      </div>
+
+      <div class="cart-scroll-body">
+        <div id="cartItemsList" class="cart-items-list"></div>
+        <p id="cartEmptyMsg" class="cart-empty-msg" hidden>Seu carrinho está vazio.</p>
+
+        <button id="addMoreItemsBtn" class="secondary-btn" type="button">+ Adicionar mais itens</button>
+
+        <div id="checkoutSection" class="checkout-section">
+          <div class="modal-group">
+            <p class="modal-label">Tipo de pedido:</p>
+            <div class="segmented-control">
+              <button type="button" class="seg-btn is-active" data-delivery="delivery">Entrega (Delivery)</button>
+              <button type="button" class="seg-btn" data-delivery="retirada">Retirada no Balcão</button>
+            </div>
+          </div>
+
+          <div class="modal-group">
+            <label class="modal-label" for="customerName">Seu Nome *</label>
+            <input id="customerName" class="modal-input" type="text" placeholder="Digite seu nome" autocomplete="name" />
+          </div>
+
+          <div id="addressGroup" class="modal-group">
+            <label class="modal-label" for="customerAddress">Endereço completo *</label>
+            <input id="customerAddress" class="modal-input" type="text" placeholder="Rua, número, bairro e ponto de referência" autocomplete="street-address" />
+          </div>
+
+          <div class="modal-group">
+            <p class="modal-label">Forma de pagamento:</p>
+            <div class="option-pills" id="paymentPills">
+              <button type="button" class="option-pill is-selected" data-payment="Pix">Pix</button>
+              <button type="button" class="option-pill" data-payment="Cartão">Cartão</button>
+              <button type="button" class="option-pill" data-payment="Dinheiro">Dinheiro</button>
+            </div>
+          </div>
+
+          <div id="changeGroup" class="modal-group" hidden>
+            <label class="modal-label" for="changeFor">Troco para quanto?</label>
+            <input id="changeFor" class="modal-input" type="text" placeholder="Ex.: 50,00 ou Não precisa" />
+          </div>
+
+          <div class="cart-totals">
+            <div class="total-row">
+              <span>Subtotal</span>
+              <span id="cartSubtotal">$0,00</span>
+            </div>
+            <div class="total-row" id="deliveryFeeRow">
+              <span>Taxa de entrega</span>
+              <span id="cartDeliveryFee">A confirmar</span>
+            </div>
+            <div class="total-row total-row--grand">
+              <span>Total</span>
+              <span id="cartGrandTotal">$0,00</span>
+            </div>
+          </div>
+
+          <p id="checkoutError" class="checkout-error" role="alert" hidden></p>
+        </div>
+      </div>
+
+      <div class="cart-footer">
+        <button id="sendWhatsappBtn" class="whatsapp-btn" type="button">
+          Finalizar Pedido no WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="./script.js?v=7" defer></script>
+</body>
+</html>
