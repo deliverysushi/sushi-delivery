@@ -718,14 +718,13 @@ const MENU_SECTIONS = [
         portion: null,
         desc: null,
         price: '$3',
-        image: null,
-        monogram: 'RL',
+        image: './images/dishes/refrigerante-lata.webp',
         extrasGroup: 'none',
         options: [
           { label: 'Coca-Cola', priceDelta: 0 },
-          { label: 'Guaraná', priceDelta: 0 },
-          { label: 'Fanta Laranja', priceDelta: 0 },
-          { label: 'Sprite', priceDelta: 0 }
+          { label: 'Coca-Cola Zero', priceDelta: 0 },
+          { label: 'Sprite', priceDelta: 0 },
+          { label: 'Pepsi', priceDelta: 0 }
         ]
       },
       {
