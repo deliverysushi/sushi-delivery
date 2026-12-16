@@ -209,7 +209,7 @@ const DEFAULT_MENU_SECTIONS = [
         image: 'images/dishes/p4_02.webp'
       },
       {
-        name: 'YAKISSOBA DE FRANGO',
+        name: 'FRANGO',
         portion: null,
         desc: 'Frango, legumes, massa para yakisoba e molho especial da casa',
         price: '$25',
